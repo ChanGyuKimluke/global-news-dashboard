@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>글로벌 뉴스 & 마켓 대시보드</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#080c14;--surface:#0f1520;--border:#1c2333;
+  --txt:#e8edf5;--txt2:#8b97aa;--txt3:#4a566a;
+  --hr:rgba(239,68,68,.08);--hb:rgba(239,68,68,.5);--hs:0 6px 24px rgba(239,68,68,.16);
+  --ease:all .2s cubic-bezier(.4,0,.2,1);
+}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI','Apple SD Gothic Neo',system-ui,sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#1c2333;border-radius:2px;}
+
+/* ── HEADER ── */
+.hd{background:linear-gradient(180deg,#0a0f1c,#0d1322);border-bottom:1px solid var(--border);flex-shrink:0;z-index:100;}
+.hd-top{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 8px;}
+.logo{display:flex;align-items:center;gap:9px;}
+.logo-icon{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#3b82f6,#8b5cf6,#ec4899);display:flex;align-items:center;justify-content:center;font-size:1rem;}
+.logo-text{font-size:1.05rem;font-weight:800;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hd-meta{display:flex;align-items:center;gap:14px;}
+.live{display:flex;align-items:center;gap:5px;font-size:.68rem;color:#22c55e;font-weight:700;}
+.live::before{content:'';width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 5px #22c55e;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+#clock{font-size:.72rem;color:var(--txt3);font-variant-numeric:tabular-nums;}
+.ticker-wrap{height:42px;overflow:hidden;border-top:1px solid var(--border);}
+
+/* ── BODY LAYOUT ── */
+.body{display:grid;grid-template-columns:420px 1fr;flex:1;overflow:hidden;}
+
+/* ── LEFT PANEL ── */
+.left{overflow-y:auto;border-right:1px solid var(--border);padding:12px;}
+.left::-webkit-scrollbar{width:3px;}
+
+/* Market widgets */
+.mkt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.mkt-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:var(--ease);}
+.mkt-card:hover{border-color:var(--hb);box-shadow:var(--hs);}
+.mkt-hd{padding:8px 11px;background:rgba(0,0,0,.3);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.mkt-hn{font-size:.72rem;font-weight:700;}
+.mkt-hs{font-size:.62rem;color:var(--txt3);}
+
+/* Fear & Greed */
+.fg-wrap{padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;text-decoration:none;color:inherit;display:flex;}
+.fg-label{font-size:.6rem;font-weight:800;color:#fbbf24;letter-spacing:1.5px;text-transform:uppercase;}
+.fg-num-row{display:flex;align-items:center;gap:8px;}
+.fg-score{font-size:1.8rem;font-weight:900;line-height:1;transition:color .5s;}
+.fg-rating{font-size:.68rem;font-weight:700;transition:color .5s;}
+.fg-hint{font-size:.6rem;color:var(--txt3);}
+
+/* DXY / KRW card */
+.dxy-body{padding:10px 11px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.dxy-item{display:flex;flex-direction:column;gap:3px;cursor:pointer;}
+.dxy-item:hover .dxy-val{text-decoration:underline;}
+.dxy-lbl{font-size:.6rem;color:var(--txt3);font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.dxy-val{font-size:1.15rem;font-weight:800;line-height:1;}
+.dxy-chg{font-size:.65rem;font-weight:700;}
+.up{color:#22c55e;} .dn{color:#ef4444;}
+
+/* Oil combined card (full width) */
+.oil-full{grid-column:1/-1;}
+.oil-charts{display:grid;grid-template-columns:1fr 1fr;gap:0;height:88px;}
+.oil-chart-half{height:88px;overflow:hidden;}
+
+/* Cat sections */
+.cat{margin-bottom:9px;border-radius:9px;overflow:hidden;border:1px solid var(--cb,var(--border));}
+.cat-hd{display:flex;align-items:center;gap:8px;padding:7px 11px;background:var(--cbg2,rgba(255,255,255,.03));border-bottom:1px solid var(--cb,var(--border));}
+.cat-icon{font-size:.95rem;}
+.cat-title{font-size:.7rem;font-weight:800;color:var(--cc,#60a5fa);text-transform:uppercase;letter-spacing:1.8px;}
+.cat-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 9px;}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--txt);font-size:.74rem;font-weight:600;background:var(--cbg,rgba(255,255,255,.03));border:1px solid var(--cb,var(--border));border-left:3px solid var(--cc,#60a5fa);transition:var(--ease);cursor:pointer;white-space:nowrap;}
+.chip:hover{background:var(--hr);border-color:var(--hb);border-left-color:var(--hb);transform:translateY(-1px);box-shadow:var(--hs);}
+.chip-flag{font-size:.9rem;line-height:1;}
+
+/* Category color overrides */
+.cat-fin{--cc:#f59e0b;--cb:rgba(245,158,11,.25);--cbg:rgba(245,158,11,.07);--cbg2:rgba(245,158,11,.05);}
+.cat-us {--cc:#3b82f6;--cb:rgba(59,130,246,.25);--cbg:rgba(59,130,246,.07);--cbg2:rgba(59,130,246,.05);}
+.cat-uk {--cc:#ef4444;--cb:rgba(239,68,68,.25); --cbg:rgba(239,68,68,.07); --cbg2:rgba(239,68,68,.05);}
+.cat-eu {--cc:#8b5cf6;--cb:rgba(139,92,246,.25);--cbg:rgba(139,92,246,.07);--cbg2:rgba(139,92,246,.05);}
+.cat-jp {--cc:#f43f5e;--cb:rgba(244,63,94,.25); --cbg:rgba(244,63,94,.07); --cbg2:rgba(244,63,94,.05);}
+.cat-cn {--cc:#dc2626;--cb:rgba(220,38,38,.25); --cbg:rgba(220,38,38,.07); --cbg2:rgba(220,38,38,.05);}
+.cat-me {--cc:#10b981;--cb:rgba(16,185,129,.25);--cbg:rgba(16,185,129,.07);--cbg2:rgba(16,185,129,.05);}
+.cat-re {--cc:#f97316;--cb:rgba(249,115,22,.25);--cbg:rgba(249,115,22,.07);--cbg2:rgba(249,115,22,.05);}
+
+/* Sejong hero chip */
+.sejong-hero{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-radius:8px;text-decoration:none;color:inherit;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-left:3px solid #f59e0b;transition:var(--ease);width:100%;margin-bottom:6px;}
+.sejong-hero:hover{background:var(--hr);border-color:var(--hb);border-left-color:var(--hb);transform:translateY(-1px);box-shadow:var(--hs);}
+.sj-info{}
+.sj-name{font-size:.78rem;font-weight:800;color:#f59e0b;}
+.sj-sub{font-size:.63rem;color:var(--txt3);margin-top:2px;}
+.sj-icon{font-size:1.4rem;}
+
+/* ── RIGHT PANEL ── */
+.right{display:flex;flex-direction:column;overflow:hidden;}
+.tabs{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(0,0,0,.15);}
+.tab{padding:7px 14px;border-radius:6px 6px 0 0;font-size:.72rem;font-weight:700;cursor:pointer;color:var(--txt3);border:1px solid transparent;border-bottom:none;transition:var(--ease);letter-spacing:.5px;position:relative;bottom:-1px;}
+.tab.active{color:var(--txt);background:var(--surface);border-color:var(--border);border-bottom-color:var(--surface);}
+.tab:hover:not(.active){color:var(--txt2);background:rgba(255,255,255,.04);}
+
+.feed-area{flex:1;overflow-y:auto;padding:12px 14px;}
+.feed-status{font-size:.72rem;color:var(--txt3);padding:8px 0;display:flex;align-items:center;gap:6px;}
+.feed-status::before{content:'';width:5px;height:5px;border-radius:50%;background:#3b82f6;animation:blink 1.5s infinite;}
+
+.feed-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid transparent;margin-bottom:5px;transition:var(--ease);cursor:pointer;}
+.feed-item:hover{background:var(--hr);border-color:var(--hb);}
+.feed-item a{display:contents;text-decoration:none;color:inherit;}
+.feed-badge{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:.62rem;font-weight:800;letter-spacing:.5px;white-space:nowrap;margin-top:2px;}
+.feed-body{flex:1;min-width:0;}
+.feed-title{font-size:.8rem;font-weight:600;color:var(--txt);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.feed-meta{font-size:.63rem;color:var(--txt3);margin-top:3px;}
+.feed-empty{text-align:center;padding:40px 20px;color:var(--txt3);font-size:.78rem;}
+
+/* Skeleton loading */
+.skel{background:linear-gradient(90deg,var(--surface) 25%,#1c2535 50%,var(--surface) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:5px;height:12px;margin-bottom:5px;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.skel-item{padding:12px;border-radius:8px;background:var(--surface);margin-bottom:5px;}
+
+@media(max-width:900px){
+  body{overflow:auto;}
+  .body{grid-template-columns:1fr;overflow:visible;}
+  .right{height:600px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="hd">
+  <div class="hd-top">
+    <div class="logo">
+      <div class="logo-icon">🌐</div>
+      <div class="logo-text">글로벌 뉴스 &amp; 마켓 대시보드</div>
+    </div>
+    <div class="hd-meta">
+      <span class="live">LIVE</span>
+      <span id="clock"></span>
+    </div>
+  </div>
+  <div class="ticker-wrap">
+    <div class="tradingview-widget-container" style="height:42px;">
+      <div class="tradingview-widget-container__widget"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+      {"symbols":[
+        {"description":"S&P 500","proName":"FOREXCOM:SPXUSD"},
+        {"description":"나스닥","proName":"FOREXCOM:NSXUSD"},
+        {"description":"다우","proName":"FOREXCOM:DJI"},
+        {"description":"DXY","proName":"TVC:DXY"},
+        {"description":"브렌트유","proName":"TVC:UKOIL"},
+        {"description":"WTI","proName":"TVC:USOIL"},
+        {"description":"금 Gold","proName":"TVC:GOLD"},
+        {"description":"비트코인","proName":"BITSTAMP:BTCUSD"},
+        {"description":"USD/KRW","proName":"FX_IDC:USDKRW"},
+        {"description":"코스피","proName":"KRX:KOSPI"},
+        {"description":"니케이225","proName":"TVC:NI225"},
+        {"description":"VIX","proName":"TVC:VIX"}
+      ],"showSymbolLogo":false,"colorTheme":"dark","isTransparent":true,"displayMode":"adaptive","locale":"en"}
+      </script>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ BODY ═══ -->
+<div class="body">
+
+  <!-- ══ LEFT PANEL ══ -->
+  <aside class="left">
+
+    <!-- ▶ MARKET WIDGETS -->
+    <div class="mkt-grid">
+
+      <!-- Fear & Greed -->
+      <div class="mkt-card" style="grid-column:1;">
+        <div class="mkt-hd"><span class="mkt-hn">😨 공포·탐욕 지수</span><span class="mkt-hs">CNN</span></div>
+        <a href="https://www.cnn.com/markets/fear-and-greed" target="_blank" class="fg-wrap">
+          <div class="fg-label">Fear &amp; Greed Index</div>
+          <svg viewBox="0 0 120 68" width="120" height="68" style="overflow:visible;">
+            <path d="M8 64 A52 52 0 0 1 112 64" fill="none" stroke="#1c2535" stroke-width="10" stroke-linecap="round"/>
+            <path d="M8 64 A52 52 0 0 1 25 22"  fill="none" stroke="#ef4444" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+            <path d="M25 22 A52 52 0 0 1 60 11"  fill="none" stroke="#f97316" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+            <path d="M60 11 A52 52 0 0 1 95 22"  fill="none" stroke="#eab308" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+            <path d="M95 22 A52 52 0 0 1 112 64" fill="none" stroke="#22c55e" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+            <line id="fg-needle" x1="60" y1="64" x2="60" y2="16" stroke="white" stroke-width="2" stroke-linecap="round" transform="rotate(0,60,64)"/>
+            <circle cx="60" cy="64" r="4" fill="white"/>
+          </svg>
+          <div class="fg-num-row">
+            <span class="fg-score" id="fg-score" style="color:#eab308;">--</span>
+            <span class="fg-rating" id="fg-rating" style="color:#eab308;">로딩중</span>
+          </div>
+          <div class="fg-hint">CNN · 클릭하면 상세 보기</div>
+        </a>
+      </div>
+
+      <!-- DXY + USD/KRW -->
+      <div class="mkt-card" style="grid-column:2;">
+        <div class="mkt-hd"><span class="mkt-hn">💵 달러 인덱스 / 환율</span><span class="mkt-hs">Investing.com</span></div>
+        <div class="dxy-body">
+          <a href="https://www.investing.com/indices/usdollar" target="_blank" class="dxy-item" style="text-decoration:none;color:inherit;">
+            <div class="dxy-lbl">DXY</div>
+            <div class="dxy-val" id="dxy-val">--</div>
+            <div class="dxy-chg" id="dxy-chg">--</div>
+          </a>
+          <a href="https://www.investing.com/currencies/usd-krw" target="_blank" class="dxy-item" style="text-decoration:none;color:inherit;">
+            <div class="dxy-lbl">USD/KRW</div>
+            <div class="dxy-val" id="krw-val">--</div>
+            <div class="dxy-chg" id="krw-chg">--</div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Oil Combined (full width) -->
+      <div class="mkt-card oil-full">
+        <div class="mkt-hd">
+          <span class="mkt-hn">🛢️ 원유 가격 비교</span>
+          <span class="mkt-hs">Brent &amp; WTI · 1M</span>
+        </div>
+        <div class="oil-charts">
+          <div class="oil-chart-half">
+            <div class="tradingview-widget-container" style="height:88px;">
+              <div class="tradingview-widget-container__widget" style="height:88px;"></div>
+              <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+              {"symbol":"TVC:UKOIL","width":"100%","height":88,"locale":"en","dateRange":"1M","colorTheme":"dark","trendLineColor":"rgba(251,191,36,1)","underLineColor":"rgba(251,191,36,0.2)","underLineBottomColor":"rgba(251,191,36,0)","isTransparent":true,"autosize":false}
+              </script>
+            </div>
+          </div>
+          <div class="oil-chart-half" style="border-left:1px solid var(--border);">
+            <div class="tradingview-widget-container" style="height:88px;">
+              <div class="tradingview-widget-container__widget" style="height:88px;"></div>
+              <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+              {"symbol":"TVC:USOIL","width":"100%","height":88,"locale":"en","dateRange":"1M","colorTheme":"dark","trendLineColor":"rgba(239,68,68,1)","underLineColor":"rgba(239,68,68,0.2)","underLineBottomColor":"rgba(239,68,68,0)","isTransparent":true,"autosize":false}
+              </script>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /mkt-grid -->
+
+    <!-- ▶ 금융 -->
+    <div class="cat cat-fin">
+      <div class="cat-hd"><span class="cat-icon">📊</span><span class="cat-title">금융 시장</span></div>
+      <div class="cat-chips">
+        <a href="https://finance.yahoo.com" target="_blank" class="chip cat-fin"><span class="chip-flag">💜</span>Yahoo Finance</a>
+        <a href="https://www.cnbc.com" target="_blank" class="chip cat-fin"><span class="chip-flag">📺</span>CNBC</a>
+        <a href="https://www.bloomberg.com" target="_blank" class="chip cat-fin"><span class="chip-flag">🟠</span>Bloomberg</a>
+        <a href="https://www.federalreserve.gov/newsevents.htm" target="_blank" class="chip cat-fin"><span class="chip-flag">🏛️</span>연방준비제도</a>
+        <a href="https://whalewisdom.com" target="_blank" class="chip cat-fin"><span class="chip-flag">🐋</span>Whale Wisdom</a>
+        <a href="https://www.oaktreecapital.com/insights/howard-marks-memos" target="_blank" class="chip cat-fin"><span class="chip-flag">📝</span>Oaktree Capital</a>
+        <a href="https://consensus.hankyung.com" target="_blank" class="chip cat-fin"><span class="chip-flag">📈</span>한경 컨센서스</a>
+      </div>
+    </div>
+
+    <!-- ▶ 미국 -->
+    <div class="cat cat-us">
+      <div class="cat-hd"><span class="cat-icon">🇺🇸</span><span class="cat-title">미 국</span></div>
+      <div class="cat-chips">
+        <a href="https://www.nytimes.com" target="_blank" class="chip cat-us"><span class="chip-flag">🗽</span>New York Times</a>
+        <a href="https://www.washingtonpost.com" target="_blank" class="chip cat-us"><span class="chip-flag">🏛️</span>Washington Post</a>
+        <a href="https://www.wsj.com" target="_blank" class="chip cat-us"><span class="chip-flag">📰</span>Wall St Journal</a>
+        <a href="https://www.cnn.com" target="_blank" class="chip cat-us"><span class="chip-flag">📡</span>CNN</a>
+        <a href="https://www.foxnews.com" target="_blank" class="chip cat-us"><span class="chip-flag">🦊</span>FOX News</a>
+      </div>
+    </div>
+
+    <!-- ▶ 영국·국제 -->
+    <div class="cat cat-uk">
+      <div class="cat-hd"><span class="cat-icon">🇬🇧</span><span class="cat-title">영국 · 국제</span></div>
+      <div class="cat-chips">
+        <a href="https://www.ft.com" target="_blank" class="chip cat-uk"><span class="chip-flag">🇬🇧</span>Financial Times</a>
+        <a href="https://www.thetimes.co.uk" target="_blank" class="chip cat-uk"><span class="chip-flag">🇬🇧</span>The Times</a>
+        <a href="https://www.reuters.com" target="_blank" class="chip cat-uk"><span class="chip-flag">🌐</span>Reuters</a>
+        <a href="https://world.einnews.com/country/russia" target="_blank" class="chip cat-uk"><span class="chip-flag">🇷🇺</span>EIN World News</a>
+      </div>
+    </div>
+
+    <!-- ▶ 유럽 -->
+    <div class="cat cat-eu">
+      <div class="cat-hd"><span class="cat-icon">🇪🇺</span><span class="cat-title">유 럽</span></div>
+      <div class="cat-chips">
+        <a href="https://www.lemonde.fr" target="_blank" class="chip cat-eu"><span class="chip-flag">🇫🇷</span>Le Monde</a>
+        <a href="https://www.lefigaro.fr" target="_blank" class="chip cat-eu"><span class="chip-flag">🇫🇷</span>Le Figaro</a>
+        <a href="https://www.spiegel.de" target="_blank" class="chip cat-eu"><span class="chip-flag">🇩🇪</span>Der Spiegel</a>
+        <a href="https://www.welt.de" target="_blank" class="chip cat-eu"><span class="chip-flag">🇩🇪</span>Die Welt</a>
+        <a href="https://www.faz.net" target="_blank" class="chip cat-eu"><span class="chip-flag">🇩🇪</span>FAZ</a>
+      </div>
+    </div>
+
+    <!-- ▶ 일본 -->
+    <div class="cat cat-jp">
+      <div class="cat-hd"><span class="cat-icon">🇯🇵</span><span class="cat-title">일 본</span></div>
+      <div class="cat-chips">
+        <a href="https://www.asahi.com" target="_blank" class="chip cat-jp"><span class="chip-flag">🇯🇵</span>朝日新聞</a>
+        <a href="https://www.yomiuri.co.jp" target="_blank" class="chip cat-jp"><span class="chip-flag">🇯🇵</span>読売新聞</a>
+        <a href="https://www.nikkei.com" target="_blank" class="chip cat-jp"><span class="chip-flag">📊</span>日本経済新聞</a>
+        <a href="https://news.yahoo.co.jp" target="_blank" class="chip cat-jp"><span class="chip-flag">🗾</span>Yahoo! Japan</a>
+      </div>
+    </div>
+
+    <!-- ▶ 중국 -->
+    <div class="cat cat-cn">
+      <div class="cat-hd"><span class="cat-icon">🇨🇳</span><span class="cat-title">중 국</span></div>
+      <div class="cat-chips">
+        <a href="https://www.globaltimes.cn" target="_blank" class="chip cat-cn"><span class="chip-flag">🇨🇳</span>Global Times</a>
+        <a href="http://en.people.cn" target="_blank" class="chip cat-cn"><span class="chip-flag">🇨🇳</span>People's Daily</a>
+      </div>
+    </div>
+
+    <!-- ▶ 중동 -->
+    <div class="cat cat-me">
+      <div class="cat-hd"><span class="cat-icon">🕌</span><span class="cat-title">중 동</span></div>
+      <div class="cat-chips">
+        <a href="https://jordantimes.com" target="_blank" class="chip cat-me"><span class="chip-flag">🇯🇴</span>Jordan Times</a>
+      </div>
+    </div>
+
+    <!-- ▶ 한국 부동산 -->
+    <div class="cat cat-re">
+      <div class="cat-hd"><span class="cat-icon">🏠</span><span class="cat-title">한국 부동산 · 세종시</span></div>
+      <div style="padding:8px 9px 4px;">
+        <a href="https://land.naver.com/map#%EC%84%B8%EC%A2%85%ED%8A%B9%EB%B3%84%EC%9E%90%EC%B9%98%EC%8B%9C" target="_blank" class="sejong-hero">
+          <div class="sj-info">
+            <div class="sj-name">🏙️ 세종특별자치시 부동산 지도</div>
+            <div class="sj-sub">네이버 부동산 · 매매 / 전세 / 월세 통합</div>
+          </div>
+          <span class="sj-icon">🗺️</span>
+        </a>
+      </div>
+      <div class="cat-chips" style="padding-top:0;">
+        <a href="https://land.naver.com" target="_blank" class="chip cat-re"><span class="chip-flag">🏠</span>네이버 부동산</a>
+        <a href="https://land.naver.com/article/regionList.naver?rletTypeCd=A01&tradeTypeCd=A1&hscpTypeCd=A01%3AA03%3AA04&cortarNo=3611000000" target="_blank" class="chip cat-re"><span class="chip-flag">🏢</span>세종 매매</a>
+        <a href="https://land.naver.com/article/regionList.naver?rletTypeCd=A01&tradeTypeCd=B1&hscpTypeCd=A01%3AA03%3AA04&cortarNo=3611000000" target="_blank" class="chip cat-re"><span class="chip-flag">🔑</span>세종 전세</a>
+        <a href="https://land.naver.com/article/regionList.naver?rletTypeCd=A01&tradeTypeCd=B2&hscpTypeCd=A01%3AA03%3AA04&cortarNo=3611000000" target="_blank" class="chip cat-re"><span class="chip-flag">💰</span>세종 월세</a>
+        <a href="https://m.land.naver.com/complex/list?cortarNo=3611000000" target="_blank" class="chip cat-re"><span class="chip-flag">📊</span>세종 단지시세</a>
+      </div>
+    </div>
+
+  </aside><!-- /left -->
+
+  <!-- ══ RIGHT PANEL ══ -->
+  <main class="right">
+
+    <!-- Tab bar -->
+    <div class="tabs">
+      <div class="tab active" data-cat="all">전체</div>
+      <div class="tab" data-cat="fin">💛 금융</div>
+      <div class="tab" data-cat="us">🔵 미국</div>
+      <div class="tab" data-cat="uk">🔴 영국·국제</div>
+      <div class="tab" data-cat="eu">🟣 유럽</div>
+      <div class="tab" data-cat="asia">🟤 아시아</div>
+    </div>
+
+    <!-- Feed area -->
+    <div class="feed-area" id="feed-area">
+      <div class="feed-status" id="feed-status">헤드라인 불러오는 중...</div>
+      <div id="feed"></div>
+    </div>
+
+  </main>
+
+</div><!-- /body -->
+
+<script>
+// ═══ CLOCK ═══
+function updateClock(){
+  const p={timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false};
+  const parts=new Intl.DateTimeFormat('ko-KR',p).formatToParts(new Date());
+  const g=t=>parts.find(x=>x.type===t)?.value??'';
+  document.getElementById('clock').textContent=`${g('year')}.${g('month')}.${g('day')} ${g('hour')}:${g('minute')}:${g('second')} KST`;
+}
+updateClock();setInterval(updateClock,1000);
+
+// ═══ PROXY ═══
+const PX='https://api.allorigins.win/raw?url=';
+
+// ═══ FEAR & GREED ═══
+async function loadFG(){
+  try{
+    const r=await fetch(PX+encodeURIComponent('https://production.dataviz.cnn.io/index/fearandgreed/graphdata/'));
+    const d=await r.json();
+    const s=Math.round(d?.fear_and_greed?.score);
+    if(isNaN(s))return;
+    const ang=s*1.8-90;
+    document.getElementById('fg-needle').setAttribute('transform',`rotate(${ang},60,64)`);
+    document.getElementById('fg-score').textContent=s;
+    let c,lbl;
+    if(s<=24){c='#ef4444';lbl='극단적 공포';}
+    else if(s<=44){c='#f97316';lbl='공  포';}
+    else if(s<=55){c='#eab308';lbl='중  립';}
+    else if(s<=74){c='#84cc16';lbl='탐  욕';}
+    else{c='#22c55e';lbl='극단적 탐욕';}
+    document.getElementById('fg-score').style.color=c;
+    const re=document.getElementById('fg-rating');
+    re.textContent=lbl;re.style.color=c;
+  }catch(e){}
+}
+loadFG();
+
+// ═══ MARKET PRICES (Yahoo Finance via proxy) ═══
+async function fetchYahoo(sym){
+  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d`;
+  const r=await fetch(PX+encodeURIComponent(url));
+  const d=await r.json();
+  const m=d?.chart?.result?.[0]?.meta;
+  if(!m)return null;
+  return{price:m.regularMarketPrice,prev:m.chartPreviousClose};
+}
+function fmtChg(price,prev){
+  const chg=((price-prev)/prev*100);
+  return{text:(chg>=0?'+':'')+chg.toFixed(2)+'%',cls:chg>=0?'up':'dn'};
+}
+async function loadMarket(){
+  // DXY
+  fetchYahoo('DX-Y.NYB').then(d=>{
+    if(!d)return;
+    document.getElementById('dxy-val').textContent=d.price.toFixed(2);
+    const c=fmtChg(d.price,d.prev);
+    const el=document.getElementById('dxy-chg');
+    el.textContent=c.text;el.className='dxy-chg '+c.cls;
+  }).catch(()=>{});
+  // USD/KRW
+  fetchYahoo('USDKRW%3DX').then(d=>{
+    if(!d)return;
+    document.getElementById('krw-val').textContent=d.price.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'₩';
+    const c=fmtChg(d.price,d.prev);
+    const el=document.getElementById('krw-chg');
+    el.textContent=c.text;el.className='dxy-chg '+c.cls;
+  }).catch(()=>{});
+}
+loadMarket();
+
+// ═══ RSS SOURCES ═══
+const SOURCES=[
+  {id:'yahoo',   name:'Yahoo Finance', flag:'💛', cat:'fin', clr:'#f59e0b', rss:'https://finance.yahoo.com/news/rssindex'},
+  {id:'cnbc',    name:'CNBC',          flag:'🔵', cat:'fin', clr:'#3b82f6', rss:'https://www.cnbc.com/id/100003114/device/rss/rss.html'},
+  {id:'fed',     name:'연방준비제도',   flag:'🟢', cat:'fin', clr:'#22c55e', rss:'https://www.federalreserve.gov/feeds/press_all.xml'},
+  {id:'nyt',     name:'NY Times',      flag:'🔵', cat:'us',  clr:'#3b82f6', rss:'https://rss.nytimes.com/services/xml/rss/nyt/World.xml'},
+  {id:'cnn',     name:'CNN',           flag:'🔴', cat:'us',  clr:'#ef4444', rss:'https://rss.cnn.com/rss/edition.rss'},
+  {id:'fox',     name:'FOX News',      flag:'🔷', cat:'us',  clr:'#60a5fa', rss:'https://moxie.foxnews.com/google-publisher/world.xml'},
+  {id:'reuters', name:'Reuters',       flag:'🟠', cat:'uk',  clr:'#f97316', rss:'https://feeds.reuters.com/reuters/topNews'},
+  {id:'lemonde', name:'Le Monde',      flag:'🟣', cat:'eu',  clr:'#8b5cf6', rss:'https://www.lemonde.fr/rss/une.xml'},
+  {id:'spiegel', name:'Der Spiegel',   flag:'🔴', cat:'eu',  clr:'#dc2626', rss:'https://www.spiegel.de/international/index.rss'},
+  {id:'nikkei',  name:'Nikkei Asia',   flag:'🟤', cat:'asia',clr:'#f97316', rss:'https://asia.nikkei.com/rss/feed/nar'},
+  {id:'gtimes',  name:'Global Times',  flag:'🔴', cat:'asia',clr:'#dc2626', rss:'https://www.globaltimes.cn/rss/outbrain.xml'},
+];
+
+let allItems=[];
+let activeTab='all';
+let loadedCount=0;
+
+function timeAgo(d){
+  const m=(Date.now()-new Date(d).getTime())/60000;
+  if(m<1)return'방금';
+  if(m<60)return Math.floor(m)+'분 전';
+  if(m<1440)return Math.floor(m/60)+'시간 전';
+  return Math.floor(m/1440)+'일 전';
+}
+
+function sanitize(s){
+  const d=document.createElement('div');d.textContent=s;return d.innerHTML;
+}
+
+function renderFeed(){
+  const cat=activeTab;
+  const filtered=cat==='all'?allItems:allItems.filter(i=>i.src.cat===cat);
+  filtered.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const feed=document.getElementById('feed');
+  feed.innerHTML='';
+  if(filtered.length===0){
+    feed.innerHTML='<div class="feed-empty">해당 카테고리의 기사를 불러오는 중입니다...</div>';
+    return;
+  }
+  filtered.slice(0,80).forEach(item=>{
+    const div=document.createElement('div');
+    div.className='feed-item';
+    div.innerHTML=`<a href="${item.link}" target="_blank" style="display:contents;text-decoration:none;color:inherit;">
+      <span class="feed-badge" style="background:${item.src.clr}20;color:${item.src.clr};">${item.src.flag} ${sanitize(item.src.name)}</span>
+      <div class="feed-body">
+        <div class="feed-title">${sanitize(item.title)}</div>
+        <div class="feed-meta">${timeAgo(item.date)}</div>
+      </div>
+    </a>`;
+    feed.appendChild(div);
+  });
+}
+
+async function fetchRSS(src){
+  const api=`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}&count=6`;
+  const r=await fetch(api);
+  const d=await r.json();
+  if(d.status!=='ok')return;
+  d.items.forEach(item=>{
+    allItems.push({src,title:item.title,link:item.link||src.rss,date:item.pubDate});
+  });
+  loadedCount++;
+  const st=document.getElementById('feed-status');
+  if(loadedCount>=SOURCES.length){
+    st.style.display='none';
+  }else{
+    st.textContent=`헤드라인 불러오는 중... (${loadedCount}/${SOURCES.length})`;
+  }
+  renderFeed();
+}
+
+// Load all RSS feeds in parallel
+SOURCES.forEach(s=>fetchRSS(s).catch(()=>{loadedCount++;if(loadedCount>=SOURCES.length)document.getElementById('feed-status').style.display='none';}));
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab=btn.dataset.cat;
+    renderFeed();
+  });
+});
+</script>
+</body>
+</html>
